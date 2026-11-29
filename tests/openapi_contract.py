@@ -6,7 +6,7 @@ import re
 root = Path(__file__).resolve().parents[1]
 spec = json.loads((root / 'docs/openapi.json').read_text(encoding='utf-8'))
 expected = {('/health', 'get')}
-for filename in ['garment/interfaces/GarmentController.h', 'outfit/interfaces/OutfitController.h']:
+for filename in ['garment/interfaces/GarmentController.h', 'outfit/interfaces/OutfitController.h', 'visualization/interfaces/VisualizationController.h']:
     source = (root / filename).read_text(encoding='utf-8')
     for path, method in re.findall(
         r'ADD_METHOD_TO\([^,]+,\s*"([^"]+)",\s*(?:drogon::)?(Get|Post|Put|Delete)\)', source

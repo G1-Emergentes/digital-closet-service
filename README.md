@@ -25,23 +25,26 @@ solo para validar a quién pertenece el token. No necesita la contraseña de Pos
 
 Pruebas del dominio: `out/build/x64-debug-vcpkg/garment-domain-tests.exe`.
 
-## Worker de visualización (Python)
+## Generación de looks con IA (dentro del servicio)
 
-`visualization-worker/` pone 1 a 3 prendas del usuario sobre su foto con Cloudflare Workers AI
-(FLUX.2 klein), en el puerto 8082. Como el `avatar-worker` de IAM, es un proceso aparte con
-FastAPI y sin base de datos propia: obtiene las prendas del servicio del armario y la foto de
-IAM con el token del usuario. Necesita `CF_ACCOUNT_ID` y `CF_API_TOKEN` en `.env`.
+`visualization/` pone 1 a 3 prendas del usuario sobre su foto con Cloudflare Workers AI
+(FLUX.2 klein). Es parte de este mismo servicio, en el puerto 8081: no hay otro proceso que
+encender. Obtiene las prendas con el propio repositorio del armario (URLs firmadas de 5
+minutos) y la foto de la persona de la petición o, si no viene, del avatar guardado en IAM,
+siempre con el token del usuario. Necesita `CF_ACCOUNT_ID` y `CF_API_TOKEN` en `.env`
+(sin ellos, un look falla con `PROVIDER_NOT_CONFIGURED`).
 
-```powershell
-cd visualization-worker
-python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m pytest      # pruebas con dobles, sin red
-.\run.ps1                           # http://127.0.0.1:8082
-```
+Rutas: `POST /api/v1/outfit-visualizations` (202; `garment_ids`, `recommendation_id` y
+`person_photo` opcionales), `GET /api/v1/outfit-visualizations/{id}` y `GET .../{id}/image`
+(PNG cuando está `READY`). Los trabajos viven en memoria: se pierden al reiniciar el servicio.
 
-Rutas: `POST /api/v1/outfit-visualizations` (202; `garment_ids`, `recommendation_id` opcional),
-`GET /api/v1/outfit-visualizations/{id}` y `GET .../{id}/image` (PNG cuando está `READY`).
-Los trabajos viven en memoria: se pierden al reiniciar el worker.
+- Las fotos (JPEG o PNG; WebP no, ver `visualization/domain/ImageTools.h`) se reducen a
+  menos de 512 px con las cabeceras `stb` de `third_party/stb/` (dominio público, incluidas en
+  el repositorio: no hay nada que instalar).
+- Pruebas: `visualization-tests.exe` (imágenes, prompt y trabajos, sin red).
+- Prueba real contra Cloudflare, sin app ni sesión:
+  `visualization-smoke.exe out.png persona.jpg top:polo.jpg bottom:pantalon.jpg footwear:botas.jpg`
+  (con `CF_ACCOUNT_ID` y `CF_API_TOKEN` en el entorno).
 
 ## Estado
 
