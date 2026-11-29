@@ -136,19 +136,19 @@ Fase 2: `POST/GET /outfits`, `GET/DELETE /outfits/{id}`,
 | Dominio `Garment`, comandos/consultas, servicio de imagen | Hecho; compila y pasa `garment-domain-tests` (incluye la subida firmada) |
 | Migración `20261110120000_garments.sql` (base separada, acceso por `service_role`) | Escrita; **sin aplicar ni probar**. El proyecto de desarrollo actual tiene la versión anterior (con `auth.uid()`) y hay que recrearlo |
 | Validación de identidad contra IAM, repositorio, firmador, controlador | Compilan; **sin probar contra Supabase** hasta tener la clave secreta y una cuenta de IAM |
-| Worker de visualización (`visualization-worker/`) | Escrito y con 9 pruebas que pasan (con dobles). **Sin probar con Cloudflare real**: falta `CF_API_TOKEN` y que la cuenta tenga foto de avatar en IAM |
+| Generación de looks (`visualization/`, dentro del servicio) | Hecho en C++; pasan `visualization-tests`. Probado con Cloudflare real (`visualization-smoke`) y con la descarga de una foto firmada de Supabase. **Falta probar de punta a punta con una sesión real de la app** (IAM, prendas, avatar) |
 | Rate limit (`429` + `Retry-After`) | No implementado |
-| Swagger / OpenAPI | Hecho: `/docs` y `/openapi.json` (18 operaciones); `tests/openapi_contract.py` comprueba que coinciden con las rutas |
+| Swagger / OpenAPI | Hecho: `/docs` y `/openapi.json` (21 operaciones); `tests/openapi_contract.py` comprueba que coinciden con las rutas |
 | Outfits guardados (`/outfits`: crear, listar, leer, editar, borrar, imagen del look) | Hecho; migraciones `20261111000000_outfits.sql`, `20261111120000_outfit_images.sql` y `20261111180000_outfit_update.sql` aplicadas. Extienden el contrato: avisar a quien hace Recommendation |
-| Visualización con estado en el servidor (`outfit_visualizations`) | Pendiente (hoy el worker genera la imagen y la app la guarda en el outfit) |
+| Visualización con estado en el servidor (`outfit_visualizations`) | Pendiente (hoy el servicio genera la imagen y la app la guarda en el outfit) |
 
 ## 7. Escaneo de prendas y generación de imágenes
 
 - **Escaneo:** modelo de visión (candidatos: Nemotron omni de NVIDIA, Gemini Flash)
   detrás de un puerto `GarmentAnalyzer`. Solo sugiere; el usuario confirma y sus
   correcciones tienen prioridad (contrato §9). No se infiere material ni talla.
-- **Visualización:** puerto `ImageGenerator`. Adaptador probado: Cloudflare Workers AI
-  con FLUX.2 klein (hasta 4 imágenes de entrada). Alternativa de respaldo: la Space
+- **Visualización:** `CloudflareImageGenerator`, dentro del servicio (antes fue un worker Python
+  aparte). Cloudflare Workers AI con FLUX.2 klein (hasta 4 imágenes de entrada). Alternativa de respaldo: la Space
   Qwen-Image-2.1. NVIDIA no sirve: su servicio gratuito rechaza fotos propias.
 - La clave del proveedor vive en variables de entorno del servidor, nunca en el
   código ni en el repositorio.

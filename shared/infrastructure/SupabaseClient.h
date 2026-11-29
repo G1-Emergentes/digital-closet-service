@@ -19,5 +19,7 @@ class SupabaseClient
                         const Json::Value &body, const std::string &bearer, Completion done);
     // Configured URL of a target without validation; request() performs the checks.
     static std::string baseUrl(SupabaseTarget target);
+    // The key of a target (secret for Wardrobe, publishable for Identity); for direct Storage downloads.
+    static std::string apiKey(SupabaseTarget target);
 };
 } // namespace mirage
