@@ -3,7 +3,7 @@
   "info": {
     "title": "Mirage Digital Closet Service",
     "version": "1.0.0",
-    "description": "API C++17/Drogon del armario digital: prendas, imágenes privadas y outfits guardados. Usa el access_token de IAM (login en el servicio IAM, puerto 8080) en Authorize. Los ejemplos son ficticios; Try it out modifica el proyecto Supabase configurado. Contrato con Recommendation: GET /garments, POST /garments/resolve y GET /garments/{id}/image-access."
+    "description": "API C++17/Drogon del armario digital: prendas, imágenes privadas, outfits guardados y generación de looks con IA. Usa el access_token de IAM (login en el servicio IAM, puerto 8080) en Authorize. Los ejemplos son ficticios; Try it out modifica el proyecto Supabase configurado. Contrato con Recommendation: GET /garments, POST /garments/resolve y GET /garments/{id}/image-access."
   },
   "servers": [
     {
@@ -17,6 +17,9 @@
     },
     {
       "name": "Outfits"
+    },
+    {
+      "name": "Visualizations"
     },
     {
       "name": "Health"
@@ -1179,6 +1182,232 @@
           }
         }
       }
+    },
+    "/api/v1/outfit-visualizations": {
+      "post": {
+        "tags": [
+          "Visualizations"
+        ],
+        "summary": "Generar una imagen de la persona con 1 a 3 prendas",
+        "operationId": "createVisualization",
+        "description": "Pone las prendas sobre la foto de la persona con Cloudflare Workers AI (FLUX.2 klein). Si no se envía person_photo se usa la foto del avatar guardada en IAM. Las prendas se validan con las del propio usuario. Las fotos se reducen a menos de 512 px antes de enviarse al proveedor.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisualizationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Solicitud aceptada; la imagen se genera en segundo plano. Consulta el estado con GET.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visualization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros, cuerpo o cursor inválidos (INVALID_ARGUMENT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer ausente o inválido, o sesión rechazada por IAM (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prenda inexistente o ajena (GARMENT_NOT_FOUND), o el usuario no tiene foto de avatar (PERSON_PHOTO_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Una prenda no está disponible (GARMENT_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Una prenda no tiene imagen utilizable, JPEG o PNG (GARMENT_WITHOUT_IMAGE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de datos o IAM no disponibles (SERVICE_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outfit-visualizations/{id}": {
+      "get": {
+        "tags": [
+          "Visualizations"
+        ],
+        "summary": "Consultar el estado de una visualización",
+        "operationId": "getVisualization",
+        "description": "Los trabajos viven en memoria: se pierden al reiniciar el servicio y solo se conservan los últimos 50.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/VisualizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado del trabajo: PENDING, PROCESSING, READY o FAILED (con su código en error).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visualization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros, cuerpo o cursor inválidos (INVALID_ARGUMENT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer ausente o inválido, o sesión rechazada por IAM (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Visualización inexistente o ajena (VISUALIZATION_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de datos o IAM no disponibles (SERVICE_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outfit-visualizations/{id}/image": {
+      "get": {
+        "tags": [
+          "Visualizations"
+        ],
+        "summary": "Descargar la imagen generada",
+        "operationId": "getVisualizationImage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/VisualizationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Imagen generada (PNG o JPEG).",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer ausente o inválido, o sesión rechazada por IAM (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Visualización inexistente o ajena (VISUALIZATION_NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La imagen aún no está lista, o el trabajo falló (VISUALIZATION_NOT_READY).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de datos o IAM no disponibles (SERVICE_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1201,6 +1430,15 @@
         }
       },
       "OutfitId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "VisualizationId": {
         "name": "id",
         "in": "path",
         "required": true,
@@ -1252,7 +1490,12 @@
                   "OUTFIT_NOT_FOUND",
                   "IMAGE_NOT_FOUND",
                   "INTERNAL_ERROR",
-                  "SERVICE_UNAVAILABLE"
+                  "SERVICE_UNAVAILABLE",
+                  "GARMENT_UNAVAILABLE",
+                  "GARMENT_WITHOUT_IMAGE",
+                  "PERSON_PHOTO_NOT_FOUND",
+                  "VISUALIZATION_NOT_FOUND",
+                  "VISUALIZATION_NOT_READY"
                 ]
               },
               "message": {
@@ -1747,6 +1990,83 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "VisualizationInput": {
+        "type": "object",
+        "required": [
+          "garment_ids"
+        ],
+        "properties": {
+          "garment_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "recommendation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "person_photo": {
+            "type": "string",
+            "format": "byte",
+            "nullable": true,
+            "description": "Foto de cuerpo completo en base64: JPEG o PNG, máx. 8 MiB, mínimo 256 px por lado. Si se omite se usa la foto del avatar guardada en IAM."
+          }
+        }
+      },
+      "Visualization": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "garment_ids",
+          "recommendation_id",
+          "error"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "PROCESSING",
+              "READY",
+              "FAILED"
+            ]
+          },
+          "garment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "recommendation_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "error": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "PROVIDER_NOT_CONFIGURED",
+              "PROVIDER_FAILED",
+              "CONTENT_FLAGGED",
+              "INTERNAL_ERROR"
+            ],
+            "description": "Solo con FAILED. CONTENT_FLAGGED: el filtro de seguridad del proveedor rechazó la foto o una prenda (suele ser una estampa con caras)."
           }
         }
       }

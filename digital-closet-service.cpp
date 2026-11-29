@@ -4,6 +4,10 @@
 int main(int argc, char *argv[])
 {
     drogon::app().setFileTypes({});
+    // A look request carries the person's photo as base64 (up to 8 MiB, about 11 MB encoded).
+    // Other routes keep their own, much smaller, limits (see http::json).
+    drogon::app().setClientMaxBodySize(12 * 1024 * 1024);
+    drogon::app().setClientMaxMemoryBodySize(12 * 1024 * 1024);
     mirage::http::registerApiDocumentation(std::filesystem::absolute(argv[0]).parent_path() /
                                            "docs");
     LOG_INFO << "Servidor Digital Closet iniciando en http://localhost:8081";

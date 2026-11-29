@@ -22,6 +22,12 @@ add_executable(digital-closet-service
     "garment/infrastructure/SupabaseIdentityProvider.cpp"
     "garment/interfaces/GarmentController.cpp"
     "outfit/interfaces/OutfitController.cpp"
+    "visualization/domain/ImageTools.cpp"
+    "visualization/domain/Prompt.cpp"
+    "visualization/application/VisualizationJobs.cpp"
+    "visualization/infrastructure/HttpFetch.cpp"
+    "visualization/infrastructure/CloudflareImageGenerator.cpp"
+    "visualization/interfaces/VisualizationController.cpp"
     "shared/interfaces/ApiDocumentation.cpp"
 )
 target_link_libraries(digital-closet-service PRIVATE Drogon::Drogon)
@@ -38,4 +44,16 @@ if(BUILD_TESTING)
         garment/domain/model/Garment.cpp garment/application/GarmentServices.cpp)
     target_compile_features(garment-domain-tests PRIVATE cxx_std_17)
     add_test(NAME garment-domain COMMAND garment-domain-tests)
+
+    add_executable(visualization-tests tests/visualization_tests.cpp
+        visualization/domain/ImageTools.cpp visualization/domain/Prompt.cpp
+        visualization/application/VisualizationJobs.cpp)
+    target_compile_features(visualization-tests PRIVATE cxx_std_17)
+    add_test(NAME visualization COMMAND visualization-tests)
+
+    # Developer tool, not a test: one real Cloudflare call with photos given on the command line.
+    add_executable(visualization-smoke tests/visualization_smoke.cpp
+        visualization/domain/ImageTools.cpp visualization/domain/Prompt.cpp
+        visualization/infrastructure/CloudflareImageGenerator.cpp visualization/infrastructure/HttpFetch.cpp)
+    target_link_libraries(visualization-smoke PRIVATE Drogon::Drogon)
 endif()

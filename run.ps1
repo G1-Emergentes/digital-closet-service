@@ -9,6 +9,13 @@ foreach ($line in Get-Content -LiteralPath $config) {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim(), 'Process')
     }
 }
+# Optional: the look generator needs them (CF_*); without them a look fails with PROVIDER_NOT_CONFIGURED.
+$optional = 'CF_ACCOUNT_ID', 'CF_API_TOKEN'
+foreach ($line in Get-Content -LiteralPath $config) {
+    if ($line -match '^([A-Z_]+)=(.+)$' -and $optional -contains $Matches[1]) {
+        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim(), 'Process')
+    }
+}
 $missing = $names | Where-Object { -not [Environment]::GetEnvironmentVariable($_, 'Process') }
 if ($missing) { throw "Missing in .env: $($missing -join ', ')" }
 $executable = Join-Path $PSScriptRoot 'out\build\x64-debug-vcpkg\digital-closet-service.exe'

@@ -47,6 +47,10 @@ std::string SupabaseClient::baseUrl(SupabaseTarget target)
 {
     return configFor(target).url;
 }
+std::string SupabaseClient::apiKey(SupabaseTarget target)
+{
+    return configFor(target).key;
+}
 void SupabaseClient::request(SupabaseTarget target, HttpMethod method, const std::string &path,
                              const Json::Value &body, const std::string &bearer, Completion done)
 {
