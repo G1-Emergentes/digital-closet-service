@@ -1,0 +1,9 @@
+.git
+**/.env
+**/.env.*
+out
+.vs
+.idea
+vcpkg_installed
+uploads
+supabase/.temp
