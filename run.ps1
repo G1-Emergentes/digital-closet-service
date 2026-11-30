@@ -10,7 +10,7 @@ foreach ($line in Get-Content -LiteralPath $config) {
     }
 }
 # Optional: the look generator needs them (CF_*); without them a look fails with PROVIDER_NOT_CONFIGURED.
-$optional = 'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'STORE_CLOSET_IMPORT_KEY', 'CATALOG_IMAGE_ORIGIN'
+$optional = 'CF_ACCOUNT_ID', 'CF_API_TOKEN', 'STORE_CLOSET_IMPORT_KEY', 'CATALOG_IMAGE_ORIGIN', 'STORE_CATALOG_STORAGE_URL'
 foreach ($line in Get-Content -LiteralPath $config) {
     if ($line -match '^([A-Z_]+)=(.+)$' -and $optional -contains $Matches[1]) {
         [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim(), 'Process')

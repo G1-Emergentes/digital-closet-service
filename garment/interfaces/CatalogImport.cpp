@@ -104,7 +104,14 @@ void uploadPhoto(const std::string &path, std::string bytes, const char *content
 }
 void copyPhoto(const std::string &url, const std::string &object, std::function<void(bool)> done)
 {
-    const auto origin = config("CATALOG_IMAGE_ORIGIN", "https://images.unsplash.com");
+    auto origin = config("CATALOG_IMAGE_ORIGIN", "https://images.unsplash.com");
+    const auto storage = config("STORE_CATALOG_STORAGE_URL", "");
+    const auto prefix = storage + "/storage/v1/object/public/catalog-images/";
+    static const std::regex catalogObject(
+        "[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/[a-f0-9]{64}\\.(jpg|png)");
+    if (!storage.empty() && url.rfind(prefix, 0) == 0 &&
+        std::regex_match(url.substr(prefix.size()), catalogObject))
+        origin = storage;
     static const std::regex host(R"(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?)");
     if (!std::regex_match(origin, host) || url.rfind(origin + "/", 0) != 0 ||
         url.find_first_of("#\\ \r\n\t") != std::string::npos)
