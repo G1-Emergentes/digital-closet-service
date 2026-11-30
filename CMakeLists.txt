@@ -9,6 +9,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Drogon CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
 
 add_executable(digital-closet-service
     "digital-closet-service.cpp"
@@ -21,6 +22,7 @@ add_executable(digital-closet-service
     "garment/infrastructure/SupabaseImageSigner.cpp"
     "garment/infrastructure/SupabaseIdentityProvider.cpp"
     "garment/interfaces/GarmentController.cpp"
+    "garment/interfaces/CatalogImport.cpp"
     "outfit/interfaces/OutfitController.cpp"
     "visualization/domain/ImageTools.cpp"
     "visualization/domain/Prompt.cpp"
@@ -30,7 +32,7 @@ add_executable(digital-closet-service
     "visualization/interfaces/VisualizationController.cpp"
     "shared/interfaces/ApiDocumentation.cpp"
 )
-target_link_libraries(digital-closet-service PRIVATE Drogon::Drogon)
+target_link_libraries(digital-closet-service PRIVATE Drogon::Drogon OpenSSL::Crypto)
 
 # Ninja presets place the executable here; reconfigure when documentation changes.
 foreach(asset index.html openapi.json swagger-ui.css swagger-ui-bundle.js swagger-initializer.js LICENSE VENDOR.md)
